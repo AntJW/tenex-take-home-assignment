@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
@@ -57,14 +57,16 @@ export default function DriveAgentPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [streamingContent, setStreamingContent] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, streamingContent]);
 
   useEffect(() => {
     if (folderId) chatInputRef.current?.focus();
@@ -82,7 +84,7 @@ export default function DriveAgentPage() {
       const res = await fetch("/api/drive/load", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ driveUrl, accessToken }),
+        body: JSON.stringify({ driveUrl, accessToken, googleId: user?.googleId }),
       });
       const text = await res.text();
       let data: Record<string, unknown>;
@@ -103,36 +105,92 @@ export default function DriveAgentPage() {
     }
   };
 
+  const readSSEStream = useCallback(async (response: Response, onToken: (token: string) => void) => {
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("No response body");
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim();
+        if (payload === "[DONE]") return;
+        try {
+          const parsed = JSON.parse(payload);
+          if (parsed.error) throw new Error(parsed.error);
+          if (parsed.token) onToken(parsed.token);
+        } catch (e) {
+          if (e instanceof SyntaxError) continue;
+          throw e;
+        }
+      }
+    }
+  }, []);
+
   const sendMessage = async (e?: FormEvent) => {
     e?.preventDefault();
     if (!input.trim() || !folderId || sending) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     const userMsg: Message = { role: "user", content: input.trim() };
     const updated = [...messages, userMsg];
     setMessages(updated);
     setInput("");
     setSending(true);
+    setStreamingContent("");
     setError(null);
+
+    let accumulated = "";
 
     try {
       const res = await fetch("/api/agent/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMsg.content, folderId, history: messages }),
+        body: JSON.stringify({
+          message: userMsg.content,
+          googleId: user?.googleId,
+          history: messages,
+        }),
+        signal: controller.signal,
       });
-      const text = await res.text();
-      let data: Record<string, unknown>;
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(
-          res.ok ? "Server returned an invalid response" : `Server error (${res.status}). Is the API server running?`,
-        );
+
+      if (!res.ok) {
+        const text = await res.text();
+        let errMsg = `Server error (${res.status})`;
+        try {
+          const data = JSON.parse(text);
+          errMsg = (data.error as string) || errMsg;
+        } catch { /* use default */ }
+        throw new Error(errMsg);
       }
-      if (!res.ok) throw new Error((data.error as string) || "Failed to get response");
-      setMessages([...updated, { role: "assistant", content: data.reply as string }]);
+
+      await readSSEStream(res, (token) => {
+        accumulated += token;
+        setStreamingContent(accumulated);
+      });
+
+      const finalContent = accumulated || "No response generated.";
+      setMessages([...updated, { role: "assistant", content: finalContent }]);
+      setStreamingContent("");
     } catch (err) {
+      if ((err as Error).name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Failed to send message");
+      if (accumulated) {
+        setMessages([...updated, { role: "assistant", content: accumulated }]);
+        setStreamingContent("");
+      }
     } finally {
       setSending(false);
     }
@@ -229,7 +287,7 @@ export default function DriveAgentPage() {
       )}
 
       <div className="chat-messages">
-        {messages.length === 0 && (
+        {messages.length === 0 && !streamingContent && (
           <div className="chat-empty">
             {folderId ? (
               <p>Files loaded successfully. Ask a question below.</p>
@@ -287,7 +345,29 @@ export default function DriveAgentPage() {
           </div>
         ))}
 
-        {sending && (
+        {sending && streamingContent && (
+          <div className="message message-assistant">
+            <div className="message-icon">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+              </svg>
+            </div>
+            <div className="message-body">
+              <span className="message-role">Agent</span>
+              <FormattedMessage content={streamingContent} />
+            </div>
+          </div>
+        )}
+
+        {sending && !streamingContent && (
           <div className="message message-assistant">
             <div className="message-icon">
               <svg

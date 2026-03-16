@@ -5,6 +5,7 @@ interface User {
   name: string;
   email: string;
   picture: string;
+  googleId: string;
 }
 
 interface AuthState {
@@ -28,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     if (!res.ok) throw new Error("Failed to fetch user info");
     const info = await res.json();
-    setUser({ name: info.name, email: info.email, picture: info.picture });
+    setUser({ name: info.name, email: info.email, picture: info.picture, googleId: info.sub });
   }, []);
 
   const logout = useCallback(() => {
