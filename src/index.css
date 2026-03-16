@@ -424,6 +424,17 @@ h1 {
   flex-shrink: 0;
 }
 
+.citation-link {
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.citation-link:hover {
+  background: var(--citation-bg-hover, color-mix(in srgb, var(--citation-bg) 85%, var(--citation-text)));
+  color: var(--citation-text);
+}
+
 /* ─── Typing Dots ─── */
 
 .typing-dots {

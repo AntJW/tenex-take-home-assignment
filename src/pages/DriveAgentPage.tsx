@@ -13,9 +13,9 @@ interface FileInfo {
   mimeType: string;
 }
 
-function Citation({ filename }: { filename: string }) {
-  return (
-    <span className="citation">
+function Citation({ filename, link }: { filename: string; link?: string }) {
+  const inner = (
+    <>
       <svg
         width="12"
         height="12"
@@ -28,17 +28,44 @@ function Citation({ filename }: { filename: string }) {
         <path d="M14 2v6h6" />
       </svg>
       {filename}
-    </span>
+    </>
   );
+  if (link) {
+    return (
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="citation citation-link"
+      >
+        {inner}
+      </a>
+    );
+  }
+  return <span className="citation">{inner}</span>;
 }
 
+const CITATION_PATTERN = /(\[Source:\s*[^\]]+\](?:\([^)]+\))?)/g;
+const CITATION_WITH_LINK = /^\[Source:\s*([^\]]+)\]\(([^)]+)\)$/;
+const CITATION_NO_LINK = /^\[Source:\s*([^\]]+)\]$/;
+
 function FormattedMessage({ content }: { content: string }) {
-  const parts = content.split(/(\[Source:\s*[^\]]+\])/g);
+  const parts = content.split(CITATION_PATTERN);
   return (
     <div className="message-text">
       {parts.map((part, i) => {
-        const match = part.match(/^\[Source:\s*([^\]]+)\]$/);
-        if (match) return <Citation key={i} filename={match[1].trim()} />;
+        const withLink = part.match(CITATION_WITH_LINK);
+        if (withLink)
+          return (
+            <Citation
+              key={i}
+              filename={withLink[1].trim()}
+              link={withLink[2].trim()}
+            />
+          );
+        const noLink = part.match(CITATION_NO_LINK);
+        if (noLink)
+          return <Citation key={i} filename={noLink[1].trim()} />;
         return <span key={i}>{part}</span>;
       })}
     </div>

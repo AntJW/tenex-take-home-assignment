@@ -72,17 +72,10 @@ export default defineConfig([
 ])
 ```
 
-Prequities
-Install docker
+## Run application
 
+Ensure your API is running (e.g. at http://127.0.0.1:5000, as configured in `vite.config.ts`), then:
 
-docker build -t embeddings-api services/text-embeddings-api/ 
-docker run -p 11434:11434 embeddings-api
-
-
-docker build -t vector-db services/vector-db/
-docker run -p 6333:6333 vector-db
-
-
-Run application
+```bash
 npm run dev
+```
