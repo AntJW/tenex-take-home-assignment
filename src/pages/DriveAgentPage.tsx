@@ -189,6 +189,7 @@ export default function DriveAgentPage() {
           message: userMsg.content,
           googleId: user?.googleId,
           history: messages,
+          driveUrl: driveUrl.trim() || undefined,
         }),
         signal: controller.signal,
       });
