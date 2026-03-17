@@ -287,6 +287,21 @@ h1 {
   font-weight: 500;
 }
 
+.file-chip-link {
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.file-chip-link:hover {
+  opacity: 0.85;
+}
+
+.file-chip-link:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ─── Error Bar ─── */
 
 .error-bar {

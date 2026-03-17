@@ -94,7 +94,16 @@ export default function DriveAgentPage() {
         onLoad={loadFolder}
       />
 
-      <FileList files={drive.files} />
+      {drive.folderId && driveUrl.trim() ? (
+        <FileList
+          displayName={
+            drive.folderName ??
+            (drive.files.length === 1 ? drive.files[0].name : "Folder")
+          }
+          link={driveUrl.trim()}
+          isFolder={drive.files.length !== 1}
+        />
+      ) : null}
 
       {errorMessage ? (
         <ErrorBar message={errorMessage} onDismiss={clearError} />

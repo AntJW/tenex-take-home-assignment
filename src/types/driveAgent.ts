@@ -17,4 +17,6 @@ export interface ChatMessage {
 export interface LoadDriveFolderResult {
   folderId: string;
   files: FileInfo[];
+  /** Display name for the folder when loaded by folder URL. */
+  folderName?: string;
 }

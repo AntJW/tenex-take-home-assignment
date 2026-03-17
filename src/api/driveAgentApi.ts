@@ -42,7 +42,7 @@ function parseJsonResponse(res: Response): Promise<Record<string, unknown>> {
 
 function assertLoadResponse(
   data: Record<string, unknown>
-): asserts data is { folderId: string; files: FileInfo[] } {
+): asserts data is { folderId: string; files: FileInfo[]; folderName?: string } {
   if (
     typeof data.folderId !== "string" ||
     !Array.isArray(data.files) ||
@@ -81,7 +81,13 @@ export async function loadDriveFolder(
   }
 
   assertLoadResponse(data);
-  return { folderId: data.folderId, files: data.files };
+  const folderName =
+    typeof data.folderName === "string" ? data.folderName : undefined;
+  return {
+    folderId: data.folderId,
+    files: data.files,
+    ...(folderName !== undefined && { folderName }),
+  };
 }
 
 interface SSELinePayload {

@@ -1,10 +1,29 @@
-import type { FileInfo } from "../../types";
-
-interface FileListProps {
-  files: FileInfo[];
+export interface DriveItemChipProps {
+  /** Display name for the file or folder. */
+  displayName: string;
+  /** URL for the link (file or folder). */
+  link: string;
+  /** True for folder icon, false for file icon. */
+  isFolder: boolean;
 }
 
-function FileChipIcon() {
+function FolderIcon() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden
+    >
+      <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h3l2 3h9a2 2 0 012 2z" />
+    </svg>
+  );
+}
+
+function FileIcon() {
   return (
     <svg
       width="13"
@@ -21,24 +40,21 @@ function FileChipIcon() {
   );
 }
 
-export function FileList({ files }: FileListProps) {
-  if (files.length === 0) return null;
-
-  const label = `${files.length} file${files.length !== 1 ? "s" : ""} loaded`;
+export function FileList({ displayName, link, isFolder }: DriveItemChipProps) {
+  if (!link.trim()) return null;
 
   return (
     <div className="file-list">
-      <span className="file-count">{label}</span>
       <div className="file-chips">
-        {files.map((file, i) => (
-          <span
-            key={file.name ? `file-${i}-${file.name}` : `file-${i}`}
-            className="file-chip"
-          >
-            <FileChipIcon />
-            {file.name}
-          </span>
-        ))}
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="file-chip file-chip-link"
+        >
+          {isFolder ? <FolderIcon /> : <FileIcon />}
+          {displayName}
+        </a>
       </div>
     </div>
   );
