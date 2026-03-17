@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEventHandler } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 
@@ -163,8 +163,8 @@ export default function DriveAgentPage() {
     }
   }, []);
 
-  const sendMessage = async (e?: FormEvent) => {
-    e?.preventDefault();
+  const sendMessage: SubmitEventHandler<HTMLFormElement> = async (e) => {
+    e.preventDefault();
     if (!input.trim() || !folderId || sending) return;
 
     abortRef.current?.abort();
