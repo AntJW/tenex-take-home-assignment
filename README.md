@@ -1,8 +1,8 @@
 # Drive Agent
 
-Sign in with Google and chat with an AI agent about the contents of a Google Drive folder. The frontend loads a folder by URL and streams assistant responses over SSE.
+Sign in with Google and chat with an AI agent about the contents of a Google Drive folder. The frontend loads a folder or file by URL and streams assistant responses over SSE.
 
----
+![App architecture](docs/images/architecture.png)
 
 ## Prerequisites
 

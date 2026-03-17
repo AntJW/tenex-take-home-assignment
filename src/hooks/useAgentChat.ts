@@ -15,6 +15,7 @@ export interface UseAgentChatResult {
   error: string | null;
   clearError: () => void;
   sendMessage: (content: string, history: ChatMessage[]) => Promise<void>;
+  stopRequest: () => void;
   clearMessages: () => void;
 }
 
@@ -31,6 +32,9 @@ export function useAgentChat(params: UseAgentChatParams): UseAgentChatResult {
 
   const clearError = useCallback(() => setError(null), []);
   const clearMessages = useCallback(() => setMessages([]), []);
+  const stopRequest = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   const sendMessage = useCallback(
     async (content: string, history: ChatMessage[]) => {
@@ -90,6 +94,7 @@ export function useAgentChat(params: UseAgentChatParams): UseAgentChatResult {
     error,
     clearError,
     sendMessage,
+    stopRequest,
     clearMessages,
   };
 }

@@ -153,6 +153,7 @@ export default function DriveAgentPage() {
           onChange={setInputValue}
           sending={chat.sending}
           onSubmit={handleSubmit}
+          onStop={chat.stopRequest}
         />
       ) : null}
     </div>
