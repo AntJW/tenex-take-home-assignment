@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { loadDriveFolder as loadDriveFolderApi } from "../api/driveAgentApi";
-import { fetchDriveFileMetadata } from "../api/driveApi";
 import { getErrorMessage } from "../utils/error";
 import type { FileInfo } from "../types";
 
@@ -59,15 +58,6 @@ export function useDriveFolder(params: UseDriveFolderParams): UseDriveFolderResu
       setFolderId(result.folderId);
       setFolderName(result.folderName ?? null);
       setFiles(result.files);
-
-      // If the backend did not return a folder name, fetch it from the Drive API.
-      if (result.folderName == null && accessToken) {
-        fetchDriveFileMetadata(accessToken, result.folderId)
-          .then((meta) => setFolderName(meta.name))
-          .catch(() => {
-            // Keep folderName as null; UI will show "Folder" as fallback.
-          });
-      }
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
