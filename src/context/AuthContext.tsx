@@ -1,20 +1,7 @@
 import { createContext, useContext, useState, useCallback } from "react";
 import type { ReactNode } from "react";
-
-interface User {
-  name: string;
-  email: string;
-  picture: string;
-  googleId: string;
-}
-
-interface AuthState {
-  user: User | null;
-  accessToken: string | null;
-  isAuthenticated: boolean;
-  login: (token: string) => Promise<void>;
-  logout: () => void;
-}
+import type { AuthState, User } from "../types";
+import { fetchUserInfo } from "../api/authApi";
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
@@ -24,12 +11,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (token: string) => {
     setAccessToken(token);
-    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) throw new Error("Failed to fetch user info");
-    const info = await res.json();
-    setUser({ name: info.name, email: info.email, picture: info.picture, googleId: info.sub });
+    const info = await fetchUserInfo(token);
+    setUser(info);
   }, []);
 
   const logout = useCallback(() => {
@@ -46,6 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Hook must live with context for correct encapsulation; allow export for react-refresh.
+// eslint-disable-next-line react-refresh/only-export-components -- useAuth is the context consumer API
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

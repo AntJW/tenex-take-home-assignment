@@ -1,81 +1,67 @@
-# React + TypeScript + Vite
+# Drive Agent
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Sign in with Google and chat with an AI agent about the contents of a Google Drive folder. The frontend loads a folder by URL and streams assistant responses over SSE.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prerequisites
 
-## React Compiler
+- **Node.js** (v18+)
+- **API server** running (e.g. at `http://127.0.0.1:5000`, as configured in `vite.config.ts`)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Setup
 
-## Expanding the ESLint configuration
+1. Clone the repo and install dependencies:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+   ```bash
+   npm install
+   ```
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+2. Copy `.env.example` to `.env` and set your Google OAuth client ID:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+   ```bash
+   cp .env.example .env
+   ```
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+   Add `VITE_GOOGLE_CLIENT_ID=<your-client-id>` to `.env`.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Running the app
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-## Run application
-
-Ensure your API is running (e.g. at http://127.0.0.1:5000, as configured in `vite.config.ts`), then:
+With the API server running, start the dev server:
 
 ```bash
 npm run dev
 ```
+
+Open the URL shown in the terminal (e.g. `http://localhost:5173`). Sign in with Google, paste a Google Drive folder link, click **Load**, then ask questions about the files.
+
+---
+
+## Scripts
+
+| Command           | Description                |
+|-------------------|----------------------------|
+| `npm run dev`      | Start Vite dev server      |
+| `npm run build`    | Type-check and production build |
+| `npm run preview`  | Preview production build   |
+| `npm run lint`     | Run ESLint                 |
+| `npm run test`     | Run unit tests (Vitest)    |
+| `npm run test:watch` | Run tests in watch mode  |
+
+---
+
+## Project structure
+
+| Path | Purpose |
+|------|---------|
+| `src/types/` | Shared TypeScript types (auth, drive agent) |
+| `src/constants/` | Route paths, API endpoints, citation regexes |
+| `src/api/` | API client: `driveAgentApi` (load folder, streaming chat), `authApi` (Google userinfo) |
+| `src/utils/` | Helpers (e.g. `getErrorMessage`, `isAbortError`) |
+| `src/hooks/` | `useDriveFolder`, `useAgentChat` (testable, API-agnostic) |
+| `src/components/chat/` | Citation, FormattedMessage, MessageBubble, TypingIndicator |
+| `src/components/drive/` | AgentHeader, FolderBar, FileList, ErrorBar, ChatInputBar |
+| `src/pages/` | Sign-in and Drive Agent pages |
+| `src/context/` | Auth (user, token, login/logout) |
+
+Tests live beside source: `*.test.ts` / `*.test.tsx`. Run `npm run lint`, `npm run test`, and `npm run build` to verify.

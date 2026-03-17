@@ -2,19 +2,20 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useGoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
+import { ROUTES } from "../constants/routes";
 
 export default function SignInPage() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isAuthenticated) navigate("/drive", { replace: true });
+    if (isAuthenticated) navigate(ROUTES.DRIVE, { replace: true });
   }, [isAuthenticated, navigate]);
 
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       await login(tokenResponse.access_token);
-      navigate("/drive");
+      navigate(ROUTES.DRIVE);
     },
     onError: () => alert("Google sign-in failed. Please try again."),
     scope: "https://www.googleapis.com/auth/drive.readonly",
